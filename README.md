@@ -28,7 +28,7 @@ Para gerar os pacotes de uma nova versao com Velopack:
 
 ```powershell
 dotnet publish .\src\Zyron.Print\Zyron.Print.csproj -c Release -r win-x64 --self-contained true -o .\artifacts\publish-velopack
-vpk pack --packId Zyron.Print --packVersion 0.1.13 --packDir .\artifacts\publish-velopack --mainExe "ZYRON Print.exe" --outputDir .\artifacts\releases
+vpk pack --packId Zyron.Print --packVersion 0.1.14 --packDir .\artifacts\publish-velopack --mainExe "ZYRON Print.exe" --outputDir .\artifacts\releases
 ```
 
 O arquivo `Setup.exe` gerado e os pacotes do diretório de releases devem ser anexados à versão correspondente no GitHub Releases. Usuários da 0.1.12 precisam instalar a 0.1.13 manualmente uma única vez; as versões seguintes passam a ser automáticas.
@@ -45,4 +45,4 @@ O desenho inicial permanece documentado em `supabase\001_zyron_print_proposal.sq
 
 ## Estado atual
 
-A versão 0.1 implementa a base Windows, impressão RAW/ESC-POS, CP850, bandeja, autostart, configurações, logs, pareamento seguro, renovação automática da sessão e worker da fila. A partir da versão 0.1.8, o cabeçalho publicitário monocromático da ZYRON é gerado em raster dentro do aplicativo, funciona offline e respeita a opção configurada pela loja. A versão 0.1.10 adota a nova marca horizontal e também imprime o logotipo na comanda de teste. A versão 0.1.11 elimina a margem vazia inferior da marca e força cada adicional do item a ocupar sua própria linha. A versão 0.1.12 remove da comanda a indicação redundante “PAGAR NA ENTREGA”. O Delivery mantém o QZ Tray como modo de compatibilidade e permite selecionar o ZYRON Print por loja.
+A versão 0.1 implementa a base Windows, impressão RAW/ESC-POS, CP850, bandeja, autostart, configurações, logs, pareamento seguro, renovação automática da sessão e worker da fila. A partir da versão 0.1.8, o cabeçalho publicitário monocromático da ZYRON é gerado em raster dentro do aplicativo, funciona offline e respeita a opção configurada pela loja. A versão 0.1.10 adota a nova marca horizontal e também imprime o logotipo na comanda de teste. A versão 0.1.11 elimina a margem vazia inferior da marca e força cada adicional do item a ocupar sua própria linha. A versão 0.1.12 remove da comanda a indicação redundante “PAGAR NA ENTREGA”. A versão 0.1.14 consulta a fila a cada 15 segundos e envia o heartbeat a cada 60 segundos, reduzindo chamadas desnecessárias sem perder a operação automática. O Delivery mantém o QZ Tray como modo de compatibilidade e permite selecionar o ZYRON Print por loja.

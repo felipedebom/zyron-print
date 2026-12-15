@@ -32,9 +32,7 @@ public sealed class SettingsStore
 
     public void Save(AppSettings settings)
     {
-        ApplyServiceDefaults(settings);
-        settings.PaperWidth = settings.PaperWidth == 80 ? 80 : 58;
-        settings.PollIntervalSeconds = Math.Clamp(settings.PollIntervalSeconds, 2, 60);
+        Normalize(settings);
         lock (_gate)
         {
             _current = Clone(settings);
@@ -52,7 +50,7 @@ public sealed class SettingsStore
                 return new AppSettings();
             }
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_paths.SettingsFile)) ?? new AppSettings();
-            ApplyServiceDefaults(settings);
+            Normalize(settings);
             return settings;
         }
         catch (Exception exception)
@@ -68,6 +66,22 @@ public sealed class SettingsStore
             settings.SupabaseUrl = AppSettings.DefaultSupabaseUrl;
         if (string.IsNullOrWhiteSpace(settings.SupabaseAnonKey))
             settings.SupabaseAnonKey = AppSettings.DefaultSupabasePublishableKey;
+    }
+
+    private static void Normalize(AppSettings settings)
+    {
+        ApplyServiceDefaults(settings);
+        settings.PaperWidth = settings.PaperWidth == 80 ? 80 : 58;
+
+        // A versão anterior gravava 5 segundos. Migra esse valor antigo para
+        // uma frequência que continua rápida para a operação, mas não mantém
+        // o Supabase ocupado sem necessidade.
+        if (settings.PollIntervalSeconds <= 5)
+            settings.PollIntervalSeconds = AppSettings.DefaultPollIntervalSeconds;
+        settings.PollIntervalSeconds = Math.Clamp(
+            settings.PollIntervalSeconds,
+            AppSettings.MinimumPollIntervalSeconds,
+            AppSettings.MaximumPollIntervalSeconds);
     }
 
     private static AppSettings Clone(AppSettings value) => new()

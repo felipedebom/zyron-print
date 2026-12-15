@@ -8,6 +8,7 @@ namespace Zyron.Print.Services;
 
 public sealed class PrintQueueWorker : IDisposable
 {
+    private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(60);
     private readonly SettingsStore _settings;
     private readonly CredentialStore _credentials;
     private readonly SupabaseDeviceClient _api;
@@ -53,6 +54,8 @@ public sealed class PrintQueueWorker : IDisposable
 
     private async Task RunAsync(CancellationToken cancellationToken)
     {
+        var nextHeartbeatAt = DateTimeOffset.MinValue;
+
         while (!cancellationToken.IsCancellationRequested)
         {
             var settings = _settings.Current;
@@ -71,7 +74,12 @@ public sealed class PrintQueueWorker : IDisposable
 
             try
             {
-                await _api.HeartbeatAsync(settings.PrinterName, "connected", cancellationToken);
+                if (DateTimeOffset.UtcNow >= nextHeartbeatAt)
+                {
+                    await _api.HeartbeatAsync(settings.PrinterName, "connected", cancellationToken);
+                    nextHeartbeatAt = DateTimeOffset.UtcNow.Add(HeartbeatInterval);
+                }
+
                 Publish(ConnectionState.Connected, "Conectado e aguardando pedidos");
                 var job = await _api.ClaimNextAsync(cancellationToken);
                 if (job is null)

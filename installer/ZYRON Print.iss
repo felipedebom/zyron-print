@@ -1,5 +1,5 @@
 #define MyAppName "ZYRON Print"
-#define MyAppVersion "0.1.12"
+#define MyAppVersion "0.1.14"
 #define MyAppPublisher "ZYRON"
 #define MyAppExeName "ZYRON Print.exe"
 
