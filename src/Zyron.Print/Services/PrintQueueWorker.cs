@@ -76,7 +76,14 @@ public sealed class PrintQueueWorker : IDisposable
             {
                 if (DateTimeOffset.UtcNow >= nextHeartbeatAt)
                 {
-                    await _api.HeartbeatAsync(settings.PrinterName, "connected", cancellationToken);
+                    var storeOpen = await _api.HeartbeatAsync(settings.PrinterName, "connected", cancellationToken);
+                    if (!storeOpen)
+                    {
+                        Publish(ConnectionState.Connected, "Loja fechada; fila de impressão pausada");
+                        nextHeartbeatAt = DateTimeOffset.UtcNow.Add(HeartbeatInterval);
+                        await Delay(settings.PollIntervalSeconds, cancellationToken);
+                        continue;
+                    }
                     nextHeartbeatAt = DateTimeOffset.UtcNow.Add(HeartbeatInterval);
                 }
 

@@ -88,13 +88,18 @@ public sealed class SupabaseDeviceClient
             p_retry_seconds = retrySeconds
         }, cancellationToken);
 
-    public async Task HeartbeatAsync(string printerName, string status, CancellationToken cancellationToken) =>
-        _ = await CallRpcAsync("heartbeat_print_device", new
+    public async Task<bool> HeartbeatAsync(string printerName, string status, CancellationToken cancellationToken)
+    {
+        using var response = await CallRpcAsync("heartbeat_print_device", new
         {
             p_printer_name = printerName,
             p_status = status,
             p_app_version = Application.ProductVersion
         }, cancellationToken);
+        return response.RootElement.ValueKind == JsonValueKind.Object
+            && response.RootElement.TryGetProperty("store_open", out var storeOpen)
+            && storeOpen.ValueKind == JsonValueKind.True;
+    }
 
     private async Task<JsonDocument> CallRpcAsync(string function, object payload, CancellationToken cancellationToken)
     {
