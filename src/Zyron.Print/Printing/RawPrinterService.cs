@@ -5,7 +5,12 @@ using Zyron.Print.Infrastructure;
 
 namespace Zyron.Print.Printing;
 
-public sealed class RawPrinterService
+public interface IReceiptPrinter
+{
+    void Print(string printerName, byte[] bytes, string documentName);
+}
+
+public sealed class RawPrinterService : IReceiptPrinter
 {
     private readonly FileLogger _logger;
 

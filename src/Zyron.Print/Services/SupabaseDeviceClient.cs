@@ -17,13 +17,14 @@ public sealed class SupabaseDeviceClient
     private readonly SettingsStore _settings;
     private readonly CredentialStore _credentials;
     private readonly FileLogger _logger;
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private readonly HttpClient _http;
 
-    public SupabaseDeviceClient(SettingsStore settings, CredentialStore credentials, FileLogger logger)
+    public SupabaseDeviceClient(SettingsStore settings, CredentialStore credentials, FileLogger logger, HttpClient? http = null)
     {
         _settings = settings;
         _credentials = credentials;
         _logger = logger;
+        _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
     }
 
     public bool IsConfigured
@@ -66,7 +67,7 @@ public sealed class SupabaseDeviceClient
 
     public async Task<PrintJob?> ClaimNextAsync(CancellationToken cancellationToken)
     {
-        var response = await CallRpcAsync("claim_print_job", new { }, cancellationToken);
+        using var response = await CallRpcAsync("claim_print_job", new { }, cancellationToken);
         if (response.RootElement.ValueKind == JsonValueKind.Array)
         {
             var first = response.RootElement.EnumerateArray().FirstOrDefault();
@@ -77,16 +78,20 @@ public sealed class SupabaseDeviceClient
         return ParseJob(response.RootElement);
     }
 
-    public async Task CompleteAsync(Guid jobId, CancellationToken cancellationToken) =>
-        _ = await CallRpcAsync("complete_print_job", new { p_job_id = jobId }, cancellationToken);
+    public async Task CompleteAsync(Guid jobId, CancellationToken cancellationToken)
+    {
+        using var response = await CallRpcAsync("complete_print_job", new { p_job_id = jobId }, cancellationToken);
+    }
 
-    public async Task FailAsync(Guid jobId, string error, int retrySeconds, CancellationToken cancellationToken) =>
-        _ = await CallRpcAsync("fail_print_job", new
+    public async Task FailAsync(Guid jobId, string error, int retrySeconds, CancellationToken cancellationToken)
+    {
+        using var response = await CallRpcAsync("fail_print_job", new
         {
             p_job_id = jobId,
             p_error = Limit(error, 500),
             p_retry_seconds = retrySeconds
         }, cancellationToken);
+    }
 
     public async Task<bool> HeartbeatAsync(string printerName, string status, CancellationToken cancellationToken)
     {
@@ -154,6 +159,9 @@ public sealed class SupabaseDeviceClient
             throw new InvalidOperationException(ReadError(body, "A sessão expirou. Faça o pareamento novamente."));
         var refreshed = JsonSerializer.Deserialize<RefreshResponse>(body, JsonOptions)
                         ?? throw new InvalidOperationException("Resposta de renovação inválida.");
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_credentials.Load()?.Pairing != credential.Pairing)
+            throw new InvalidOperationException("Pareamento alterado durante a renovação da sessão.");
         credential.AccessToken = refreshed.AccessToken;
         credential.RefreshToken = string.IsNullOrWhiteSpace(refreshed.RefreshToken)
             ? credential.RefreshToken

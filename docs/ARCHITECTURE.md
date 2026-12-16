@@ -10,7 +10,15 @@
 - Credencial individual protegida pelo DPAPI do usuário atual em `device.dat`.
 - Logs locais diários, mantidos por 14 dias.
 - Inicialização pelo registro do usuário e operação na bandeja.
-- Worker com polling curto; Realtime pode ser adicionado depois apenas como acelerador.
+- O worker da versão 0.1.16 usa um relógio monotônico para agendar o heartbeat a cada 60 segundos. O intervalo padrão para consultar a fila vazia é de 15 segundos.
+
+## Controle da fila
+
+O worker mantém em memória o último resultado do heartbeat para o pareamento atual. A fila começa bloqueada e só aceita `claim_print_job` com `store_open` igual ao booleano JSON `true`. Uma resposta negativa, inválida ou uma exceção bloqueia a fila até o próximo heartbeat positivo. Enquanto aguarda, o worker verifica a configuração local e permite cancelar a espera.
+
+A autorização expira quando mudam o dispositivo, a loja, a data do pareamento, a configuração do serviço ou a impressora. O worker descarta respostas de heartbeat e trabalhos recebidos para uma configuração anterior. Antes de imprimir, confere também o `restaurant_id` do trabalho. Uma falha em `complete_print_job` após o envio ao spooler não dispara `fail_print_job`.
+
+Os testes em `PrintQueueWorkerTests.cs` executam o loop e o cliente HTTP com transporte, relógio e impressora simulados. Os arquivos de configuração, credenciais e logs ficam isolados no diretório de saída dos testes.
 
 ## Fluxo seguro
 

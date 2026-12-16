@@ -9,4 +9,8 @@ public sealed class DeviceCredential
     public string RefreshToken { get; set; } = "";
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset PairedAt { get; set; }
+
+    internal PairingId Pairing => new(DeviceId, RestaurantId, PairedAt);
 }
+
+internal readonly record struct PairingId(Guid DeviceId, Guid RestaurantId, DateTimeOffset PairedAt);
